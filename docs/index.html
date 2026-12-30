@@ -30,6 +30,7 @@ button{cursor:pointer}
 .sig .row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin-top:18px;padding-bottom:8px}
 .sig .row button{flex:0 0 236px;scroll-snap-align:start;text-align:left;border:0;border-radius:8px;background:#fff;color:#15171C;padding:14px 16px;display:block}
 .sig .row b{display:block;font-size:18px;font-weight:750;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sig .row strong{display:block;font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.03em;color:#5B2CBF}.sig .row small{display:block;font-size:13px;color:#5C626E;margin-bottom:8px}
 .sig .row span{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .sig .row span i{font-style:normal;color:#5C626E;white-space:nowrap}
 .sig .row span em{font-style:normal;font-weight:700;white-space:nowrap}
@@ -58,7 +59,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--F)}
 .key{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
 .meta{display:flex;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;margin:16px 0 8px;font-size:14px;color:var(--muted)}
-.g{display:grid;grid-template-columns:34px minmax(120px,1.1fr) 78px minmax(220px,2.2fr) 84px 92px 92px 66px;gap:0 14px;align-items:center;width:100%}
+.g{display:grid;grid-template-columns:34px minmax(120px,1.2fr) 74px 72px 116px 116px minmax(200px,1.7fr);gap:0 16px;align-items:center;width:100%}
 .hd{font-size:13px;color:var(--muted);font-weight:600;padding:8px 0;border-bottom:1px solid var(--ink)}
 .n{text-align:right;white-space:nowrap}
 .it{border-bottom:1px solid var(--line)}
@@ -68,6 +69,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--F)}
 .nm small{font-size:13px;color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nm mark{background:var(--F);color:#fff;font-size:12px;font-weight:700;border-radius:3px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 .rk{color:var(--muted)}
+.sc{text-align:right}.sc b{display:block;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.03em}.sc small,.w small{display:block;font-size:13px;color:var(--muted);line-height:1.35}
+.w b{display:block;font-weight:700}.w .lab{display:none}
+.full{display:flex;gap:2px;height:16px;margin-bottom:3px}.full i{border-radius:2px}
 .st{position:relative;height:22px}
 .st i{position:absolute;top:3px;bottom:3px;border-right:2px solid var(--bg)}
 .st u{position:absolute;top:0;bottom:0;width:1px;background:var(--muted)}
@@ -95,7 +99,10 @@ th:first-child,td:first-child{text-align:left}
   .fact,.dt{grid-template-columns:minmax(0,1fr)}
   .hd{display:none}
   .g{grid-template-columns:26px minmax(0,1fr) auto;gap:4px 8px}
-  .g .c{grid-column:2/-1}.g .n.x{grid-column:auto;display:none}
+  .g{grid-template-columns:26px repeat(2,minmax(0,1fr)) auto}
+  .rk{grid-area:1/1}.nm{grid-area:1/2/2/4}.sc{grid-area:1/4}.g .px{grid-column:4;grid-row:2;align-self:start}
+  .g .w{text-align:left;grid-row:2;grid-column:2}.g .w+.w{grid-column:3}.w .lab{display:block;font-style:normal;font-size:13px;color:var(--muted)}
+  .g .c{grid-column:2/-1}
   .it>button{padding:12px 0}
   .bar label,.bar select{flex:1 1 auto}.bar input[type=search]{width:100%}
   .bar .seg{width:100%}.bar .seg button{flex:1;padding:0 4px}
@@ -113,6 +120,7 @@ th:first-child,td:first-child{text-align:left}
   <div class="wrap">
     <section style="padding-top:30px">
       <h2 id="ttl"></h2>
+      <p class="sub" id="lead" style="margin-top:8px;max-width:80ch"></p>
       <div class="bar">
         <div class="seg" id="win" role="group" aria-label="기간"></div>
         <div class="seg" id="who" role="group" aria-label="투자자"></div>
@@ -120,13 +128,13 @@ th:first-child,td:first-child{text-align:left}
         <label>시장 <select id="mkt"><option value="">전체</option><option>코스피</option><option>코스닥</option></select></label>
         <label>업종 <select id="sec"><option value="">전체</option></select></label>
         <label>거래대금 <select id="val"><option value="10">10억 원 이상</option><option value="50" selected>50억 원 이상</option><option value="100">100억 원 이상</option><option value="500">500억 원 이상</option></select></label>
-        <label><input type="checkbox" id="rise" checked> 오른 종목만</label>
+        <label><input type="checkbox" id="rise"> 오른 종목만</label>
         <label><input type="checkbox" id="buy" checked> 순매수한 종목만</label>
         <label><input type="checkbox" id="only"> 미장 연계 매수만</label>
         <input type="search" id="q" placeholder="종목명, 코드" aria-label="종목 검색">
       </div>
       <div class="meta"><span id="cnt"></span><span class="key"><span><i class="F"></i>외국인</span><span><i class="I"></i>기관</span><span><i class="P"></i>개인</span><span><i class="O"></i>기타법인</span></span></div>
-      <div class="g hd"><span></span><span>종목</span><span class="n">주가</span><span>누가 올렸나 (세로선 오른쪽은 올린 몫, 왼쪽은 내린 몫)</span><span class="n" id="hs">상승 비중</span><span class="n">외국인 순매수</span><span class="n">기관 순매수</span><span class="n">매수 강도</span></div>
+      <div class="g hd"><span></span><span>종목</span><span class="n">수급 점수</span><span class="n">주가</span><span class="n">외국인 순매수</span><span class="n">기관 순매수</span><span>누가 샀나 (순매수한 쪽 합계 100%)</span></div>
       <div id="list"></div>
       <button class="more" id="more" type="button"></button>
     </section>
@@ -137,6 +145,11 @@ th:first-child,td:first-child{text-align:left}
     <section class="how">
       <h2>계산 방법</h2>
       <div>
+        <div><h3>수급 점수</h3>
+          <p>기간 순매수 금액을 기간 거래대금으로 나눈 비율로 전체 종목을 줄 세웁니다. 1위가 100점, 꼴찌가 0점입니다. 비교 대상은 20일 평균 거래대금 10억 원 이상인 코스피·코스닥 보통주입니다. 90점 이상 매우 강함, 70점 이상 강함, 30점 이상 보통, 10점 이상 약함, 그 아래는 매우 약함으로 적었고 이 구간은 Claude가 정했습니다.</p>
+          <p>점수는 지금까지 얼마나 샀는지를 잽니다. 2023년 초부터 2026년 12월까지 5거래일마다 189번 비교하니 5일 점수가 90점을 넘은 종목은 그 5일 동안 중앙값 3.3% 올라 있었지만, 다음 5거래일은 전체 평균보다 0.10%p 낮아 차이가 거의 없었습니다.</p></div>
+        <div><h3>누가 샀나</h3>
+          <p>기간 합계가 순매수인 투자자만 모아 100%로 나눈 비율입니다. 순매도한 투자자는 0%라 나오지 않습니다. 네이버 금융은 투자자별로 산 금액에서 판 금액을 뺀 값만 주기 때문에, 총매수 금액의 비중은 아닙니다.</p></div>
         <div><h3>상승을 투자자별로 나누기</h3>
           <p>오른 날의 상승분은 그날 순매수한 투자자끼리 순매수 금액 비율로 나눕니다. 내린 날의 하락분은 그날 순매도한 투자자끼리 순매도 금액 비율로 나눕니다.</p>
           <p>예를 들어 3% 오른 날 외국인이 200억 원, 기관이 100억 원을 순매수하고 개인이 300억 원을 순매도했다면 외국인 +2%p, 기관 +1%p, 개인 0입니다. 기간 전체를 더하면 네 투자자의 합이 그 기간 등락률과 같습니다.</p>
@@ -144,7 +157,7 @@ th:first-child,td:first-child{text-align:left}
         <div><h3>상승 비중</h3>
           <p>주가를 올린 몫(+)만 모아 100%로 놓고, 고른 투자자가 차지하는 비율입니다. 내린 몫이 더 큰 투자자는 0%입니다.</p>
           <h3 style="margin-top:16px">매수 강도</h3>
-          <p>기간 순매수 금액 ÷ 기간 거래대금입니다. 덩치가 다른 종목끼리 비교할 수 있습니다.</p></div>
+          <p>기간 순매수 금액 ÷ 기간 거래대금입니다. 수급 점수의 바탕이 되는 값입니다.</p></div>
         <div><h3>미장 연계 매수</h3>
           <p>연계지도에서 같은 사업이나 연관 사업으로 묶인 미국 종목이 전날 미장에서 평균 1% 이상 오르고, 다음 국장에서 외국인이 그 종목 거래대금의 5% 이상을 순매수한 경우입니다. 1%와 5%는 Claude가 정한 값입니다.</p>
           <p>최근 약 9개월(국내 437종목)에서 이 조건에 든 종목은 다음 거래일에 전체 평균보다 0.11%p 더 올랐고, 5거래일 뒤에는 차이가 0.02%p로 거의 사라졌습니다. 외국인 매수만 본 경우도 다음 날 0.10%p로 비슷했습니다.</p></div>
@@ -162,16 +175,16 @@ th:first-child,td:first-child{text-align:left}
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const svg = (t, a, x) => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
-const pct = (v, d = 1) => (v > 0 ? "+" : "") + v.toLocaleString("ko-KR", {minimumFractionDigits:d, maximumFractionDigits:d}) + "%";
+const pct = (v, d = 1) => (v = +v.toFixed(d) || 0, v > 0 ? "+" : "") + v.toLocaleString("ko-KR", {minimumFractionDigits:d, maximumFractionDigits:d}) + "%";
 const won = v => { const a = Math.abs(v), s = v > 0 ? "+" : v < 0 ? "-" : ""; return s + (a >= 1e4 ? (a / 1e4).toFixed(1) + "조" : a >= 10 ? Math.round(a).toLocaleString("ko-KR") + "억" : a.toFixed(1) + "억"); };
 const cls = v => v > 0 ? "up" : v < 0 ? "down" : "";
 const day = s => `${+s.slice(4, 6)}월 ${+s.slice(6)}일`;
-const WIN = {d5:"5일", d20:"20일", d60:"60일", ytd:"올해", y1:"1년"};
-const LONG = {d5:"최근 5거래일", d20:"최근 20거래일", d60:"최근 60거래일", ytd:"올해", y1:"최근 240거래일"};
+const WIN = {d1:"1일", d5:"5일", d20:"20일", d60:"60일", ytd:"올해", y1:"1년"};
+const LONG = {d1:"최근 1거래일", d5:"최근 5거래일", d20:"최근 20거래일", d60:"최근 60거래일", ytd:"올해", y1:"최근 240거래일"};
 const WHO = {FI:"외국인+기관", F:"외국인", I:"기관"};
-const SORT = {con:"올린 몫(%p) 큰 순", share:"상승 비중 높은 순", str:"매수 강도 높은 순", net:"순매수 금액 큰 순", ret:"주가 상승률 순"};
+const SORT = {score:"수급 점수 높은 순", con:"올린 몫(%p) 큰 순", share:"상승 비중 높은 순", str:"매수 강도 높은 순", net:"순매수 금액 큰 순", ret:"주가 상승률 순"};
 const K = ["F", "I", "P", "O"], KN = ["외국인", "기관", "개인", "기타법인"];
-const S = {win:"ytd", who:"FI", sort:"con", n:50, open:null};
+const S = {win:"d5", who:"FI", sort:"score", n:50, open:null};
 let M, R;
 
 // win: [등락률, 외국인·기관·개인·기타 몫(%p), 외국인·기관·개인 순매수(억), 거래대금(억)]
@@ -181,20 +194,34 @@ function calc(r){
   const net = sum(k => w[5 + k]);
   return {r, w, c, ret:w[0], con:sum(k => c[k]), share:pos ? sum(k => Math.max(c[k], 0)) / pos * 100 : 0, net, str:w[8] ? net / w[8] * 100 : 0};
 }
+// 수급 점수: 순매수 ÷ 거래대금을 전체 종목에서 줄 세운 백분위(0~100). 투자자를 따로 볼 때의 순위도 함께 계산
+function score(all){
+  const n = all.length, put = (f, k) => [...all].sort((a, b) => f(b) - f(a)).forEach((x, i, a) => {
+    x[k] = i && f(a[i - 1]) === f(x) ? a[i - 1][k] : i + 1; });
+  all.forEach(x => { const v = x.w[8] || 1; x.sF = x.w[5] / v * 100; x.sI = x.w[6] / v * 100; });
+  put(x => x.str, "rk"); put(x => x.sF, "rF"); put(x => x.sI, "rI");
+  all.forEach(x => { x.score = Math.round((n - x.rk) / (n - 1) * 100); });
+  return all;
+}
+const topPct = (r, n) => { const p = r / n * 100; return p <= 50 ? `상위 ${Math.max(1, Math.ceil(p))}%` : `하위 ${Math.max(1, Math.ceil((n - r + 1) / n * 100))}%`; };
+const grade = s => s >= 90 ? "매우 강함" : s >= 70 ? "강함" : s >= 30 ? "보통" : s >= 10 ? "약함" : "매우 약함";
+// 순매수한 쪽끼리 나눈 비중(합계 100%)
+function buyers(x){ const v = [x.w[5], x.w[6], x.w[7]]; v.push(-(v[0] + v[1] + v[2])); if (Math.abs(v[3]) < .3) v[3] = 0; const t = v.reduce((a, b) => a + Math.max(b, 0), 0); return v.map(b => t ? Math.max(b, 0) / t * 100 : 0); }
 function stack(c, max){
   const b = el("div", "st"), neg = c.reduce((a, v) => a + Math.min(v, 0), 0), z = max[0] / (max[0] + max[1]) * 100, u = 100 / (max[0] + max[1]);
   let p = z, q = z;
   c.forEach((v, k) => { const w = Math.abs(v) * u; if (w < .3) return; const i = el("i", K[k]); if (v < 0) q -= w; i.style.left = (v > 0 ? p : q) + "%"; i.style.width = w + "%"; if (v > 0) p += w; b.appendChild(i); });
   const l = el("u"); l.style.left = z + "%"; b.appendChild(l); return b;
 }
-function item(x, i, max){
+function item(x, i){
   const r = x.r, box = el("div", "it"), b = el("button", "g"); b.type = "button"; b.setAttribute("aria-expanded", S.open === r.code);
   const nm = el("span", "nm"), t = el("b", null, r.name); if (r.us && r.us[2]) t.appendChild(el("mark", null, "미장 연계")); nm.append(t, el("small", null, `${r.market} · ${r.sector}`));
-  const c = el("span", "c"), lb = el("span", "lb");
-  x.c.forEach((v, k) => { if (Math.abs(v) < .05) return; const s = el("span"); s.append(el("i", K[k]), `${KN[k]} ${v > 0 ? "+" : ""}${v.toFixed(1)}%p`); lb.appendChild(s); });
-  const all = x.c.reduce((a, v) => a + Math.abs(v), 0) || 1;
-  c.append(stack(x.c.map(v => v / all * 100), max), lb);
-  b.append(el("span", "rk", i + 1), nm, el("span", "n " + cls(x.ret), pct(x.ret)), c, el("span", "n x", x.share.toFixed(0) + "%"), el("span", "n x " + cls(x.w[5]), won(x.w[5])), el("span", "n x " + cls(x.w[6]), won(x.w[6])), el("span", "n x", pct(x.str)));
+  const sc = el("span", "sc"); sc.append(el("b", null, x.score), el("small", null, grade(x.score)));
+  const who = (v, p, k, name) => { const e = el("span", "n w"); e.append(el("i", "lab", name), el("b", cls(v), won(v)), el("small", null, `거래대금의 ${pct(p)}`), el("small", null, topPct(k, R.length))); return e; };
+  const c = el("span", "c"), lb = el("span", "lb"), by = buyers(x), full = el("div", "full");
+  by.forEach((v, k) => { if (v < .5) return; const i = el("i", K[k]); i.style.width = v + "%"; full.appendChild(i); const s = el("span"); s.append(el("i", K[k]), `${KN[k]} ${v.toFixed(0)}%`); lb.appendChild(s); });
+  c.append(full, lb);
+  b.append(el("span", "rk", i + 1), nm, sc, el("span", "n px " + cls(x.ret), pct(x.ret)), who(x.w[5], x.sF, x.rF, "외국인"), who(x.w[6], x.sI, x.rI, "기관"), c);
   b.addEventListener("click", () => { S.open = S.open === r.code ? null : r.code; draw(); });
   box.appendChild(b); if (S.open === r.code) box.appendChild(more(x)); return box;
 }
@@ -207,6 +234,7 @@ function lines(host, series, dates, fmt, zero){
   const tag = series.map(s => [s.n, Y(s.v.at(-1))]).sort((a, b) => a[1] - b[1]);
   tag.forEach((t, i) => { if (i) t[1] = Math.max(t[1], tag[i - 1][1] + 15); });
   const over = tag.at(-1)[1] - (H - 22); if (over > 0) tag.forEach(t => t[1] -= over);
+  if (tag[0][1] < 9){ const k = 9 - tag[0][1]; tag.forEach((t, i) => { t[1] = i ? Math.max(t[1], tag[i - 1][1] + 15) : t[1] + k; }); }
   tag.forEach(t => g.appendChild(svg("text", {x:W - pr + 6, y:t[1] + 4}, t[0])));
   g.append(svg("text", {x:0, y:H - 2}, dates[0].slice(2, 4) + "년 " + day(dates[0])), svg("text", {x:W - pr, y:H - 2, "text-anchor":"end"}, day(dates.at(-1))));
   const cur = svg("line", {y1:0, y2:H - 18, stroke:"var(--muted)", visibility:"hidden"}); g.appendChild(cur);
@@ -215,6 +243,12 @@ function lines(host, series, dates, fmt, zero){
 }
 function more(x){
   const r = x.r, [d, px, f, i, p, days] = r.detail, box = el("div", "dt");
+  const n5 = days.slice(0, 5), cnt = k => n5.filter(q => q[k] > 0).length, sum = el("p", "us");
+  sum.textContent = `${LONG[S.win]} 거래대금 ${won(x.w[8]).slice(1)} 가운데 ${WHO[S.who]} 순매수는 ${won(x.net)}(${pct(x.str)})으로 ${R.length}개 종목 중 ${x.rk}위, ${x.score}점입니다. 최근 ${n5.length}거래일 중 외국인은 ${cnt(3)}일, 기관은 ${cnt(4)}일 순매수했습니다.`;
+  const up = el("div", "us"), all = x.c.reduce((a, v) => a + Math.abs(v), 0) || 1, lb = el("span", "lb");
+  x.c.forEach((v, k) => { if (Math.abs(v) < .05) return; const s = el("span"); s.append(el("i", K[k]), `${KN[k]} ${v > 0 ? "+" : ""}${v.toFixed(1)}%p`); lb.appendChild(s); });
+  up.append(el("h3", null, `주가 ${pct(x.ret)}를 누가 움직였나 (세로선 오른쪽은 올린 몫, 왼쪽은 내린 몫)`), stack(x.c.map(v => v / all * 100), [100, 100]), lb);
+  box.append(sum, up);
   if (r.us){ const u = el("p", "us"); u.append(`전날 미장: 연계 미국 종목 ${r.us[1]}개 평균 `, el("b", cls(r.us[0]), pct(r.us[0])), ` (${r.us[3].map(t => `${t[1]} ${pct(t[2])}`).join(", ")}). 최근 20거래일 중 미장 연계 외국인 매수가 ${r.us[5]}번 나왔습니다.`); box.appendChild(u); }
   const L = el("div"), tip = el("p", "tip"), a = el("div"), b = el("div");
   const say = k => { tip.textContent = `${d[k].slice(0, 4)}년 ${day(d[k])}: 종가 ${px[k].toLocaleString("ko-KR")}원, 누적 순매수 외국인 ${won(f[k])}, 기관 ${won(i[k])}, 개인 ${won(p[k])}`; };
@@ -225,7 +259,7 @@ function more(x){
   });
   const T = el("div"), sc = el("div", "scroll"), t = el("table"), h = el("tr"); T.appendChild(el("h3", null, "최근 10거래일 (순매수, 원)"));
   ["날짜", "등락", "외국인", "기관", "개인"].forEach(s => h.appendChild(el("th", null, s))); t.appendChild(h);
-  days.forEach(q => { const tr = el("tr"); tr.append(el("td", null, `${+q[0].slice(4, 6)}/${+q[0].slice(6)}`), el("td", cls(q[2]), pct(q[2]))); q.slice(3).forEach(v => tr.appendChild(el("td", cls(v), won(v)))); t.appendChild(tr); });
+  days.forEach(q => { const tr = el("tr"); tr.append(el("td", null, `${+q[0].slice(4, 6)}/${+q[0].slice(6)}`), el("td", cls(q[2]), pct(q[2]))); q.slice(3, 6).forEach(v => tr.appendChild(el("td", cls(v), won(v)))); t.appendChild(tr); });
   sc.appendChild(t); T.appendChild(sc);
   const link = el("a", null, "네이버 금융에서 보기"); link.href = "https://m.stock.naver.com/domestic/stock/" + encodeURIComponent(r.code) + "/total"; link.target = "_blank"; link.rel = "noopener"; link.style.cssText = "color:inherit;font-size:14px;display:inline-block;padding:12px 0"; T.appendChild(link);
   box.append(L, T); return box;
@@ -239,25 +273,27 @@ function fact(all){
   $("q5").replaceChildren(...m.map((v, k) => { const d = el("div"), t = el("span", "t"), b = el("span", "b"), i = el("i"); i.style.height = Math.abs(v) / top * 44 + "px"; const s = el("strong", null, pct(v)); v >= 0 ? t.append(s, i) : b.append(i, s); d.append(t, b, el("small", null, ["강도 하위 20%", "", "가운데", "", "강도 상위 20%"][k])); return d; }));
 }
 function signals(){
-  const on = R.filter(r => r.us && r.us[2]).map(r => ({r, q:r.detail[5][0]})).sort((a, b) => b.q[3] - a.q[3]);
+  const keep = [S.win, S.who], get = (w, h) => { S.win = w; S.who = h; return new Map(score(R.map(calc)).map(x => [x.r.code, x])); }, one = get("d1", "F"), five = get("d5", "FI"); [S.win, S.who] = keep;
+  const on = R.filter(r => r.us && r.us[2]).map(r => ({r, q:r.detail[5][0]})).sort((a, b) => one.get(a.r.code).rk - one.get(b.r.code).rk);
   $("sigN").textContent = M.us_day ? on.length + "개" : "";
-  $("sigP").textContent = M.us_day ? `${day(M.us_day)} 미장에서 연계 미국 종목이 평균 ${M.us_up}% 이상 오르고, ${day(M.day)} 국장에서 외국인이 거래대금의 ${M.f_buy}% 이상을 순매수한 종목입니다. 외국인 순매수 금액이 큰 순입니다.` : `${day(M.day)} 국장과 짝지을 새 미장 자료가 없습니다. 미국 휴장이거나 연계지도가 아직 갱신되지 않은 날입니다.`;
+  $("sigP").textContent = M.us_day ? `${day(M.us_day)} 미장에서 연계 미국 종목이 평균 ${M.us_up}% 이상 오르고, ${day(M.day)} 국장에서 외국인이 거래대금의 ${M.f_buy}% 이상을 순매수한 종목입니다. 괄호 안은 그날 거래대금에서 차지한 비율이고, 점수는 외국인의 그 비율을 ${R.length}개 종목에서 줄 세운 값(1위가 100점)입니다. 점수가 높은 순입니다.` : `${day(M.day)} 국장과 짝지을 새 미장 자료가 없습니다. 미국 휴장이거나 연계지도가 아직 갱신되지 않은 날입니다.`;
   $("sig").hidden = !on.length;
-  $("sig").replaceChildren(...on.map(({r, q}) => { const b = el("button"); b.type = "button"; b.appendChild(el("b", null, r.name));
-    [["국장 주가", pct(q[2]), q[2]], ["외국인", won(q[3]), q[3]], ["기관", won(q[4]), q[4]]].forEach(([k, v, s]) => { const p = el("span"); p.append(el("i", null, k), el("em", s > 0 ? "r" : s < 0 ? "b" : "", v)); b.appendChild(p); });
+  $("sig").replaceChildren(...on.map(({r, q}) => { const b = el("button"); b.type = "button"; b.appendChild(el("b", null, r.name)); const o = one.get(r.code);
+    b.append(el("strong", null, o.score + "점"), el("small", null, `외국인 매수 ${o.rk}위 / ${R.length}개 종목`));
+    [["국장 주가", pct(q[2]), q[2]], ...[["외국인", q[3]], ["기관", q[4]]].map(([k, v]) => [k, won(v) + (q[6] ? ` (${pct(v / q[6] * 100)})` : ""), v]), ["5일 외국인+기관", five.get(r.code).score + "점", 0]].forEach(([k, v, s]) => { const p = el("span"); p.append(el("i", null, k), el("em", s > 0 ? "r" : s < 0 ? "b" : "", v)); b.appendChild(p); });
     b.appendChild(el("span", "why", `미장 평균 ${pct(r.us[0])}: ${r.us[3].slice(0, 2).map(t => `${t[1]} ${pct(t[2])}`).join(", ")}`));
     b.addEventListener("click", () => { $("q").value = r.name; $("rise").checked = $("buy").checked = false; $("only").checked = false; $("sec").value = $("mkt").value = ""; $("val").value = "10"; S.open = r.code; draw(); $("ttl").scrollIntoView({block:"start"}); }); return b; }));
 }
 function draw(){
-  const q = $("q").value.trim().toLowerCase(), v = +$("val").value, all = R.map(calc);
+  const q = $("q").value.trim().toLowerCase(), v = +$("val").value, all = score(R.map(calc));
   fact(all);
   const xs = all.filter(x => x.r.val20 >= v && (!$("mkt").value || x.r.market === $("mkt").value) && (!$("sec").value || x.r.sector === $("sec").value) && (!$("rise").checked || x.ret > 0) && (!$("buy").checked || x.net > 0) && (!$("only").checked || (x.r.us && x.r.us[2])) && (!q || x.r.name.toLowerCase().includes(q) || x.r.code.toLowerCase().includes(q)));
-  xs.sort((a, b) => b[S.sort] - a[S.sort] || b.con - a.con);
+  xs.sort((a, b) => b[S.sort] - a[S.sort] || a.rk - b.rk);
   $("ttl").textContent = `${LONG[S.win]} ${WHO[S.who]} 수급이 좋은 종목`;
-  $("cnt").textContent = `${xs.length.toLocaleString()}개 종목. 누르면 누적 순매수 차트가 열립니다.`;
-  // 막대는 종목마다 몫의 합을 100%로 맞춤: 몇 배 오른 종목이 있어도 누가 올렸는지 비교할 수 있게
-  const list = $("list"), room = [$("rise").checked ? 50 : 100, 100];
-  list.replaceChildren(...xs.slice(0, S.n).map((x, i) => item(x, i, room)));
+  $("lead").textContent = `수급 점수는 ${LONG[S.win]} 동안 ${WHO[S.who]} 순매수가 거래대금의 몇 %인지를 ${R.length.toLocaleString()}개 종목에서 줄 세운 값입니다. 90점이면 열 종목 중 아홉 종목보다 많이 샀다는 뜻입니다.`;
+  $("cnt").textContent = `${xs.length.toLocaleString()}개 종목. 누르면 점수 풀이와 누적 순매수 차트가 열립니다.`;
+  const list = $("list");
+  list.replaceChildren(...xs.slice(0, S.n).map((x, i) => item(x, i)));
   if (!xs.length) list.appendChild(el("p", "sub", "조건에 맞는 종목이 없습니다. 거래대금이나 '오른 종목만' 조건을 풀어 보세요."));
   $("more").hidden = xs.length <= S.n; $("more").textContent = `${Math.min(50, xs.length - S.n)}개 더 보기`;
 }
@@ -269,7 +305,6 @@ function seg(id, map, key){
     const f = await fetch("data/flow.json", {cache:"no-cache"}); if (!f.ok) throw new Error("HTTP " + f.status);
     const j = await f.json(); M = j.meta; R = j.rows.map(r => Object.fromEntries(j.cols.map((c, i) => [c, r[i]])));
   } catch (e) { $("sub").textContent = "데이터를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요. (" + e.message + ")"; return; }
-  if (M.ytd_days < 40) S.win = "y1";      // 연초에는 올해 자료가 짧아 1년을 먼저 보여 줌
   $("sub").textContent = `${M.day.slice(0, 4)}년 ${day(M.day)} 기준, ${M.count.toLocaleString()}개 종목${M.final ? "" : " (저녁 8시 이후 확정)"}`;
   seg("win", WIN, "win"); seg("who", WHO, "who");
   $("sort").append(...Object.entries(SORT).map(([k, n]) => { const o = el("option", null, n); o.value = k; return o; }));

@@ -38,7 +38,7 @@ KEEP = 250               # 보관하는 거래일 수 (최근 1년)
 PAGE = 60                # 네이버가 한 번에 주는 최대 일수
 MIN_VALUE = 1e9          # 20일 평균 거래대금 10억 원 미만은 뺌
 MAX_MOVE = 0.31          # 가격제한폭을 넘는 등락(상장 첫날, 정리매매)은 계산에서 뺌
-WINDOWS = [("d5", 5), ("d20", 20), ("d60", 60), ("ytd", None), ("y1", 240)]
+WINDOWS = [("d1", 1), ("d5", 5), ("d20", 20), ("d60", 60), ("ytd", None), ("y1", 240)]
 US_UP = 1.0              # 미장 신호: 연계된 미국 종목 평균이 이 이상(%) 오르고
 F_BUY = 0.05             # 다음 국장에서 외국인 순매수가 그 종목 거래대금의 이 비율 이상
 LINK_LEVEL = 2           # 연계지도의 사업 연관 단계(3 같은 사업, 2 연관 사업) 하한
@@ -183,7 +183,7 @@ def detail(t, k):
     d, c, cum = t["d"][-n:], t["c"][-n:], np.cumsum(t["nets"][-n:, :3], axis=0) / 1e8
     week = [dt.datetime.strptime(x, "%Y%m%d").isocalendar()[:2] for x in d]
     at = [i for i in range(n) if i == n - 1 or week[i] != week[i + 1]]
-    day = [[d[i], int(c[i]), round(float(np.expm1(t["lr"][-n:][i]) * 100), 2)] + [round(float(v), 1) for v in t["nets"][-n:][i, :3] / 1e8]
+    day = [[d[i], int(c[i]), round(float(np.expm1(t["lr"][-n:][i]) * 100), 2)] + [round(float(v), 1) for v in t["nets"][-n:][i, :3] / 1e8] + [round(float(t["val"][-n:][i] / 1e8), 1)]
            for i in range(n - 1, max(-1, n - 11), -1)]
     return [[d[i] for i in at], [int(c[i]) for i in at]] + [[round(float(cum[i, j])) for i in at] for j in range(3)] + [day]
 
@@ -310,7 +310,7 @@ def main():
         name, market, cap = uni[c]
         rows.append([c, name, market, ind.get(c, "미분류"), round(cap / 1e8), int(t["c"][-1]), round(float(np.expm1(t["lr"][-1]) * 100), 2),
                      round(float(t["val"][-20:].mean() / 1e8), 1), t["hold"], len(t["d"]), wins, sig.get(c), detail(t, 240)])
-    rows.sort(key=lambda r: -(r[10][3][1] + r[10][3][2]))
+    rows.sort(key=lambda r: -(r[10][4][1] + r[10][4][2]))
     ytd_days = sum(d[:4] == year for d in tables["005930"]["d"])
     meta = {"day": day, "us_day": us_day, "time_kst": now.strftime("%Y-%m-%d %H:%M"), "timestamp": now.timestamp(),
             "final": not (end == now.date() and now.time() < AFTER_MARKET_END), "year": year, "ytd_days": ytd_days,
