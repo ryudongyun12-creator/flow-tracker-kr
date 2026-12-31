@@ -44,6 +44,8 @@ US_UP = 1.0              # 미장 신호: 연계된 미국 종목 평균이 이 
 F_BUY = 0.05             # 다음 국장에서 외국인 순매수가 그 종목 거래대금의 이 비율 이상
 LINK_LEVEL = 2           # 연계지도의 사업 연관 단계(3 같은 사업, 2 연관 사업) 하한
 SIGNAL_DAYS = 20         # 신호가 몇 번 나왔는지 세는 거래일 수
+RS_SELL = 80             # RS가 이 아래로 내려가면 매도 신호
+SELL_DAYS = 5            # 매도 신호를 화면에 남겨 두는 거래일 수
 MIN_OK = 0.95
 AFTER_MARKET_END = dt.time(20, 0)
 _local = threading.local()
@@ -189,6 +191,34 @@ def detail(t, k):
     return [[d[i] for i in at], [int(c[i]) for i in at]] + [[round(float(cum[i, j])) for i in at] for j in range(3)] + [day]
 
 
+def strength(px, codes, cal):
+    """RS(0~100)와 트렌드 템플릿. {코드: [RS, 3개월 등락률, 상장 1년 미만, 템플릿, RS가 RS_SELL 아래로 내려간 날 또는 None, 그 전날 RS]}
+
+    RS는 3개월 수익률의 두 배에 6, 9, 12개월 수익률을 더해 오늘 대상 종목끼리 줄 세운 값.
+    상장 1년 미만은 모자라는 기간을 상장 뒤 첫 종가부터의 수익률로 채운다.
+    """
+    C = pd.DataFrame({c: {d: v[0] for d, v in px[c].items()} for c in codes}).reindex(cal).ffill()
+    first = C.bfill().iloc[0]
+    gain = lambda n: (C / C.shift(n)).fillna(C / first)
+    raw = 2 * gain(63) + gain(126) + gain(189) + gain(252)
+    raw = raw.iloc[-(SELL_DAYS + 1):]
+    rs = (raw.rank(axis=1) - 1).div(raw.notna().sum(axis=1) - 1, axis=0) * 100
+    now, last, m3 = rs.iloc[-1], C.iloc[-1], (gain(63).iloc[-1] - 1) * 100
+    ma = {n: C.rolling(n).mean() for n in (50, 150, 200)}
+    year = C.tail(252)
+    tt = ((last > ma[50].iloc[-1]) & (ma[50].iloc[-1] > ma[150].iloc[-1]) & (ma[150].iloc[-1] > ma[200].iloc[-1])
+          & (ma[200].iloc[-1] > ma[200].iloc[-21]) & (last >= 1.25 * year.min()) & (last >= 0.75 * year.max()) & (now >= 70))
+    young = C.shift(252).iloc[-1].isna()
+    out = {}
+    for c in codes:
+        v, fell = rs[c].to_numpy(), None
+        if v[-1] < RS_SELL:             # 지금 기준 아래이면 가장 최근에 내려온 날을 찾음
+            fell = next((i for i in range(len(v) - 1, 0, -1) if v[i] < RS_SELL <= v[i - 1]), None)
+        out[c] = [round(float(now[c]), 1), round(float(m3[c]), 1), int(young[c]), int(tt[c]),
+                  rs.index[fell] if fell else None, round(float(v[fell - 1]), 1) if fell else None]
+    return out
+
+
 def us_signal(tables, day):
     """국장 하루마다 바로 앞 미장에서 연계 미국 종목이 평균 몇 % 올랐는지 붙이고, 외국인 순매수와 함께 봄."""
     js = get(f"{LINK}/link.json").json()
@@ -310,6 +340,7 @@ def main():
         log(f"  미장 신호 실패({type(e).__name__}: {e})")
         sig, us_day = {}, None
 
+    power = strength(px, list(tables), [d for d in cal if d <= day])
     ind = industries()
     rows, year = [], day[:4]
     for c, t in tables.items():
@@ -320,22 +351,23 @@ def main():
             wins.append(window(t, parts, min(k, len(t["d"]))))
         name, market, cap = uni[c]
         rows.append([c, name, market, ind.get(c, "미분류"), round(cap / 1e8), int(t["c"][-1]), round(float(np.expm1(t["lr"][-1]) * 100), 2),
-                     round(float(t["val"][-20:].mean() / 1e8), 1), t["hold"], len(t["d"]), wins, sig.get(c), detail(t, 240)])
+                     round(float(t["val"][-20:].mean() / 1e8), 1), t["hold"], len(t["d"]), wins, sig.get(c), detail(t, 240), *power[c]])
     rows.sort(key=lambda r: -(r[10][4][1] + r[10][4][2]))
     ytd_days = sum(d[:4] == year for d in tables["005930"]["d"])
     meta = {"day": day, "us_day": us_day, "time_kst": now.strftime("%Y-%m-%d %H:%M"), "timestamp": now.timestamp(),
             "final": not (end == now.date() and now.time() < AFTER_MARKET_END), "year": year, "ytd_days": ytd_days,
-            "count": len(rows), "us_up": US_UP, "f_buy": F_BUY * 100, "windows": [w for w, _ in WINDOWS]}
+            "count": len(rows), "rs_sell": RS_SELL, "sell_days": SELL_DAYS, "us_up": US_UP, "f_buy": F_BUY * 100, "windows": [w for w, _ in WINDOWS]}
     meta["sectors"], meta["no_sector"] = sectors({r[0] for r in rows})
     if meta["no_sector"]:
         log(f"  섹터가 없는 종목 {meta['no_sector']}개 (data/sectors.csv에 추가 필요)")
-    cols = ["code", "name", "market", "sector", "cap", "price", "chg", "val20", "hold", "days", "win", "us", "detail"]
+    cols = ["code", "name", "market", "sector", "cap", "price", "chg", "val20", "hold", "days", "win", "us", "detail", "rs", "m3", "young", "tt", "fell", "rs_before"]
     if len(rows) < 500:
         raise RuntimeError(f"결과가 {len(rows)}개뿐입니다")
     with open(os.path.join(state, "flow.json"), "w", encoding="utf-8") as f:
         json.dump({"meta": meta, "cols": cols, "rows": rows}, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     with gzip.open(raw_path, "wt", encoding="utf-8") as f:
         json.dump({c: v for c, v in got.items() if v}, f, separators=(",", ":"))
+    log(f"  트렌드 템플릿 {sum(v[3] for v in power.values())}개, RS {RS_SELL} 이탈 {sum(bool(v[4]) for v in power.values())}개")
     log(f"완료: {len(rows):,}개, 미장 신호 {sum(bool(r[11] and r[11][2]) for r in rows)}개, {(time.time() - began) / 60:.1f}분")
 
 
