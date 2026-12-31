@@ -12,6 +12,7 @@
     python scan.py state      # state/flow.json 저장, state/raw.json.gz에 일별 순매수 보관
 """
 
+import csv
 import datetime as dt
 import gzip
 import json
@@ -241,6 +242,16 @@ def us_signal(tables, day):
     return {c: v + [hits.get(c, 0)] for c, v in out.items()}, pair.get(day)
 
 
+def sectors(codes):
+    """data/sectors.csv: 한 종목이 여러 섹터에 들어간다. [섹터, [품목], [코드]] 목록과 섹터가 없는 종목 수"""
+    out = {}
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "sectors.csv"), encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            if r["코드"] in codes:
+                out.setdefault(r["섹터"], [r["섹터"], r["품목"].split("/"), []])[2].append(r["코드"])
+    return list(out.values()), len(codes - {c for s in out.values() for c in s[2]})
+
+
 def main():
     began = time.time()
     state = sys.argv[1] if len(sys.argv) > 1 else "state"
@@ -315,6 +326,9 @@ def main():
     meta = {"day": day, "us_day": us_day, "time_kst": now.strftime("%Y-%m-%d %H:%M"), "timestamp": now.timestamp(),
             "final": not (end == now.date() and now.time() < AFTER_MARKET_END), "year": year, "ytd_days": ytd_days,
             "count": len(rows), "us_up": US_UP, "f_buy": F_BUY * 100, "windows": [w for w, _ in WINDOWS]}
+    meta["sectors"], meta["no_sector"] = sectors({r[0] for r in rows})
+    if meta["no_sector"]:
+        log(f"  섹터가 없는 종목 {meta['no_sector']}개 (data/sectors.csv에 추가 필요)")
     cols = ["code", "name", "market", "sector", "cap", "price", "chg", "val20", "hold", "days", "win", "us", "detail"]
     if len(rows) < 500:
         raise RuntimeError(f"결과가 {len(rows)}개뿐입니다")
