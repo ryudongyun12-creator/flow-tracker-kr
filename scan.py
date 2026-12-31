@@ -44,7 +44,7 @@ US_UP = 1.0              # 미장 신호: 연계된 미국 종목 평균이 이 
 F_BUY = 0.05             # 다음 국장에서 외국인 순매수가 그 종목 거래대금의 이 비율 이상
 LINK_LEVEL = 2           # 연계지도의 사업 연관 단계(3 같은 사업, 2 연관 사업) 하한
 SIGNAL_DAYS = 20         # 신호가 몇 번 나왔는지 세는 거래일 수
-RS_SELL = 80             # RS가 이 아래로 내려가면 매도 신호
+RS_SELL = 60             # RS가 이 아래로 내려가면 매도 신호
 SELL_DAYS = 5            # 매도 신호를 화면에 남겨 두는 거래일 수
 MIN_OK = 0.95
 AFTER_MARKET_END = dt.time(20, 0)
@@ -178,6 +178,12 @@ def window(t, parts, k):
     n = t["nets"][-k:].sum(axis=0) / 1e8
     return ([round(total * 100, 1)] + [round(float(v), 1) for v in parts[-k:].sum(axis=0) * scale * 100]
             + [round(float(v), 1) for v in n[:3]] + [round(float(t["val"][-k:].sum() / 1e8), 1)])
+
+
+def streak(v):
+    """오늘까지 순매수가 이어진 거래일 수. 0 이하인 날에서 끊긴다."""
+    stop = np.flatnonzero(v <= 0)
+    return int(len(v) - 1 - stop[-1]) if len(stop) else len(v)
 
 
 def detail(t, k):
@@ -351,7 +357,8 @@ def main():
             wins.append(window(t, parts, min(k, len(t["d"]))))
         name, market, cap = uni[c]
         rows.append([c, name, market, ind.get(c, "미분류"), round(cap / 1e8), int(t["c"][-1]), round(float(np.expm1(t["lr"][-1]) * 100), 2),
-                     round(float(t["val"][-20:].mean() / 1e8), 1), t["hold"], len(t["d"]), wins, sig.get(c), detail(t, 240), *power[c]])
+                     round(float(t["val"][-20:].mean() / 1e8), 1), t["hold"], len(t["d"]), wins, sig.get(c), detail(t, 240), *power[c],
+                     [streak(t["nets"][:, 0] + t["nets"][:, 1]), streak(t["nets"][:, 0]), streak(t["nets"][:, 1])]])
     rows.sort(key=lambda r: -(r[10][4][1] + r[10][4][2]))
     ytd_days = sum(d[:4] == year for d in tables["005930"]["d"])
     meta = {"day": day, "us_day": us_day, "time_kst": now.strftime("%Y-%m-%d %H:%M"), "timestamp": now.timestamp(),
@@ -360,7 +367,7 @@ def main():
     meta["sectors"], meta["no_sector"] = sectors({r[0] for r in rows})
     if meta["no_sector"]:
         log(f"  섹터가 없는 종목 {meta['no_sector']}개 (data/sectors.csv에 추가 필요)")
-    cols = ["code", "name", "market", "sector", "cap", "price", "chg", "val20", "hold", "days", "win", "us", "detail", "rs", "m3", "young", "tt", "fell", "rs_before"]
+    cols = ["code", "name", "market", "sector", "cap", "price", "chg", "val20", "hold", "days", "win", "us", "detail", "rs", "m3", "young", "tt", "fell", "rs_before", "run"]
     if len(rows) < 500:
         raise RuntimeError(f"결과가 {len(rows)}개뿐입니다")
     with open(os.path.join(state, "flow.json"), "w", encoding="utf-8") as f:
